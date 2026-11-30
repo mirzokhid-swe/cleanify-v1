@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// verifiedCompanyID returns the company id RequirePermission verified for this
-// request; fallback is used only when the route has no permission middleware.
+// verifiedCompanyID returns the company id RequirePermission / RequireCompany
+// verified for this request; fallback is used only when the route has no permission middleware.
 func verifiedCompanyID(c *gin.Context, fallback string) string {
 	if id := c.GetString("company_id"); id != "" {
 		return id
@@ -59,7 +59,7 @@ func (h *Handler) GetOrderItemTypesByCompany(c *gin.Context) {
 		return
 	}
 
-	data, err := h.Stg.OrderItemType().GetByCompany(body.CompanyID)
+	data, err := h.Stg.OrderItemType().GetByCompany(verifiedCompanyID(c, body.CompanyID))
 	if err != nil {
 		h.handleResponse(c, http.BadRequest, err.Error())
 		return

@@ -158,3 +158,38 @@ func TestUserCanBlockedCompanyDeniesEmployee(t *testing.T) {
 		t.Fatal("employee must not pass in a blocked company")
 	}
 }
+
+func TestRequireCompanyAllowsMemberWithoutAnySlug(t *testing.T) {
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/x?company_id=c-1", nil)
+	c.Set("user", models.User{UserPermissionByCompany: []models.UserPermissionByCompany{{CompanyID: "c-1", Can: ""}}})
+	RequireCompany()(c)
+	if c.IsAborted() || c.GetString("company_id") != "c-1" {
+		t.Fatalf("aborted=%v company_id=%q", c.IsAborted(), c.GetString("company_id"))
+	}
+}
+
+func TestRequireCompanyDeniesOtherCompanyAndMissingCompany(t *testing.T) {
+	for _, url := range []string{"/x?company_id=c-2", "/x"} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest("GET", url, nil)
+		c.Set("user", models.User{UserPermissionByCompany: []models.UserPermissionByCompany{{CompanyID: "c-1", Can: "get_order_item_type"}}})
+		RequireCompany()(c)
+		if !c.IsAborted() || w.Code != 403 {
+			t.Fatalf("%s: aborted=%v code=%d", url, c.IsAborted(), w.Code)
+		}
+	}
+}
+
+func TestRequireCompanyBlockedCompanyIs423(t *testing.T) {
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest("GET", "/x?company_id=c-1", nil)
+	c.Set("user", models.User{UserPermissionByCompany: []models.UserPermissionByCompany{{CompanyID: "c-1", IsBlocked: true}}})
+	RequireCompany()(c)
+	if !c.IsAborted() || w.Code != 423 {
+		t.Fatalf("aborted=%v code=%d", c.IsAborted(), w.Code)
+	}
+}

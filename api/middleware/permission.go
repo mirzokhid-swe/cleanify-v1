@@ -154,3 +154,46 @@ func RequirePermission(slug string) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// RequireCompany is RequirePermission without a slug: the user only has to
+// work in the company named by the request. For reference data that other
+// screens need (e.g. item types in the order item form); the menu for the
+// module itself is hidden by the front.
+func RequireCompany() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		value, ok := c.Get("user")
+		if !ok {
+			forbid(c, "Permission denied")
+			return
+		}
+		user, ok := value.(models.User)
+		if !ok {
+			forbid(c, "Permission denied")
+			return
+		}
+		queryID, bodyID := c.Query("company_id"), bodyCompanyID(c)
+		if queryID != "" && bodyID != "" && queryID != bodyID {
+			forbid(c, "company_id mismatch")
+			return
+		}
+		companyID := queryID
+		if companyID == "" {
+			companyID = bodyID
+		}
+		if companyID == "" {
+			forbid(c, "company_id is required")
+			return
+		}
+		uc, found := companyPermissions(user, companyID)
+		if !found {
+			forbid(c, "Permission denied")
+			return
+		}
+		if uc.IsBlocked && !user.IsSuperAdmin {
+			locked(c)
+			return
+		}
+		c.Set("company_id", companyID)
+		c.Next()
+	}
+}

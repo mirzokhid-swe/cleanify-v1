@@ -136,3 +136,41 @@ func TestDeleteIsScopedToVerifiedCompany(t *testing.T) {
 		t.Fatalf("code=%d delCompany=%q", w.Code, types.delCompany)
 	}
 }
+
+func (f *fakeTypeRepo) GetByCompany(companyID string) ([]models.OrderItemByCompany, error) {
+	f.gotCompany = companyID
+	return []models.OrderItemByCompany{}, nil
+}
+
+// Turlar ro'yxati buyum qo'shish formasiga kerak: get_order_item_type bo'lmasa ham
+// korxona xodimi o'qiy oladi, begona korxonaniki esa yopiq.
+func TestReadTypesNeedsOnlyCompanyMembership(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	types := &fakeTypeRepo{}
+	h := handlers.Handler{Stg: fakeStorage{types: types}}
+	r := gin.New()
+	orderItemTypeRoutes(r.Group("/order-item-type"), &h, func(c *gin.Context) {
+		c.Set("user", models.User{UserPermissionByCompany: []models.UserPermissionByCompany{{
+			CompanyID: companyA,
+			Can:       "create_order_item",
+		}}})
+	})
+
+	w := do(r, "GET", "/order-item-type?company_id="+companyA, "")
+	if w.Code != http.StatusOK || types.gotCompany != companyA {
+		t.Fatalf("list: code=%d gotCompany=%q", w.Code, types.gotCompany)
+	}
+	w = do(r, "GET", "/order-item-type/get-by-primary-key/"+typeOfB+"?company_id="+companyA, "")
+	if w.Code != http.StatusNotFound || types.gotCompany != companyA {
+		t.Fatalf("by id: code=%d gotCompany=%q", w.Code, types.gotCompany)
+	}
+	types.gotCompany = ""
+	w = do(r, "GET", "/order-item-type?company_id="+companyB, "")
+	if w.Code != http.StatusForbidden || types.gotCompany != "" {
+		t.Fatalf("other company list: code=%d gotCompany=%q", w.Code, types.gotCompany)
+	}
+	w = do(r, "POST", "/order-item-type", `{"company_id":"`+companyA+`","name":"Gilam","price":10,"unit":"area"}`)
+	if w.Code != http.StatusForbidden || types.created != nil {
+		t.Fatalf("create without slug: code=%d", w.Code)
+	}
+}

@@ -175,10 +175,15 @@ func orderItemTypeRoutes(g *gin.RouterGroup, h *handlers.Handler, auth ...gin.Ha
 	with := func(slug string, handler gin.HandlerFunc) []gin.HandlerFunc {
 		return append(append([]gin.HandlerFunc{}, auth...), middleware.RequirePermission(slug), handler)
 	}
+	// O'qish buyum formasiga ham kerak: slug so'ralmaydi, faqat korxona xodimi bo'lishi.
+	// "Turlar" sahifasini front get_order_item_type bilan yashiradi.
+	member := func(handler gin.HandlerFunc) []gin.HandlerFunc {
+		return append(append([]gin.HandlerFunc{}, auth...), middleware.RequireCompany(), handler)
+	}
 	g.POST("", with("create_order_item_type", h.CreateOrderItemTypeModel)...)
-	g.GET("", with("get_order_item_type", h.GetOrderItemTypesByCompany)...)
+	g.GET("", member(h.GetOrderItemTypesByCompany)...)
 	g.PUT("", with("edit_order_item_type", h.UpdateOrderItemType)...)
-	g.GET("get-by-primary-key/:id", with("get_order_item_type", h.GetOrderItemTypeByID)...)
+	g.GET("get-by-primary-key/:id", member(h.GetOrderItemTypeByID)...)
 	g.DELETE("/:id", with("delete_order_item_type", h.DeleteOrderItemType)...)
 }
 
