@@ -9,6 +9,8 @@ import (
 	"net/http"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 )
 
 func main() {
@@ -29,6 +31,8 @@ func main() {
 		panic(err)
 	}
 	stg = storage.NewStoragePg(tempDB)
+	// Baza ulanishlari havzasi: ochiq, band, kutayotgan ulanishlar (go_sql_*).
+	prometheus.MustRegister(collectors.NewDBStatsCollector(tempDB.DB, "bwerp"))
 
 	h := handlers.NewHandler(stg, cfg)
 

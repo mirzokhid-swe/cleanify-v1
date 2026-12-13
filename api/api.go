@@ -8,11 +8,15 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func SetUpRouter(h handlers.Handler, cfg config.Config) (r *gin.Engine) {
 	r = gin.New()
-	r.Use(gin.Logger(), gin.Recovery())
+	// Metrics Recovery dan oldin: panic ham 500 bo'lib sanaladi.
+	r.Use(middleware.Metrics(), gin.Logger(), gin.Recovery())
+	// Prometheus shu yerdan oladi (docker tarmog'idan). nginx faqat /api/ ni uzatadi, tashqaridan ko'rinmaydi.
+	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 	// Har qanday xatolik (>=400, panic) Telegram guruhga (ERROR_BOT_TOKEN, ERROR_CHAT_ID).
 	errorSend := middleware.TelegramSender(cfg.ErrorBotToken, cfg.ErrorChatID)
 	r.Use(middleware.ErrorReport(cfg.Release_Mode, errorSend))
