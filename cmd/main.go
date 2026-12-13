@@ -5,6 +5,7 @@ import (
 	"bw-erp/api/handlers"
 	"bw-erp/config"
 	"bw-erp/storage"
+	"bw-erp/storage/postgres"
 	"fmt"
 	"net/http"
 
@@ -35,6 +36,7 @@ func main() {
 	prometheus.MustRegister(collectors.NewDBStatsCollector(tempDB.DB, "bwerp"))
 
 	h := handlers.NewHandler(stg, cfg)
+	h.RequestLogAdd = postgres.NewRequestLogWriter(tempDB).Add
 
 	r := api.SetUpRouter(h, cfg)
 	server := &http.Server{

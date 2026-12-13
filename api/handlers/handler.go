@@ -3,6 +3,7 @@ package handlers
 import (
 	"bw-erp/api/http"
 	"bw-erp/config"
+	"bw-erp/models"
 	"bw-erp/storage"
 	"strconv"
 
@@ -14,6 +15,8 @@ type Handler struct {
 	Cfg config.Config
 	// Front xatoliklari shu funksiya bilan yuboriladi (SetUpRouter Telegram sender qo'yadi).
 	ClientErrorSend func(string)
+	// Har so'rov logi shu funksiya bilan yoziladi (main.go qo'yadi; nil bo'lsa log yozilmaydi).
+	RequestLogAdd func(models.RequestLog)
 }
 
 func NewHandler(stg storage.StorageI, cfg config.Config) Handler {

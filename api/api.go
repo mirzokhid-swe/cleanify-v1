@@ -14,7 +14,12 @@ import (
 func SetUpRouter(h handlers.Handler, cfg config.Config) (r *gin.Engine) {
 	r = gin.New()
 	// Metrics Recovery dan oldin: panic ham 500 bo'lib sanaladi.
-	r.Use(middleware.Metrics(), gin.Logger(), gin.Recovery())
+	r.Use(middleware.Metrics())
+	// Har so'rov request_logs jadvaliga yoziladi (muammoni keyin aniqlash uchun).
+	if h.RequestLogAdd != nil {
+		r.Use(middleware.RequestLog("go", h.RequestLogAdd))
+	}
+	r.Use(gin.Logger(), gin.Recovery())
 	// Prometheus shu yerdan oladi (docker tarmog'idan). nginx faqat /api/ ni uzatadi, tashqaridan ko'rinmaydi.
 	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 	// Har qanday xatolik (>=400, panic) Telegram guruhga (ERROR_BOT_TOKEN, ERROR_CHAT_ID).
