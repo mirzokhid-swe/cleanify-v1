@@ -37,6 +37,7 @@ func main() {
 
 	h := handlers.NewHandler(stg, cfg)
 	h.RequestLogAdd = postgres.NewRequestLogWriter(tempDB).Add
+	h.ClientEventsAdd = postgres.NewClientEventWriter(tempDB).Add
 
 	r := api.SetUpRouter(h, cfg)
 	server := &http.Server{

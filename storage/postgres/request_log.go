@@ -67,13 +67,13 @@ func (w *RequestLogWriter) Insert(batch []models.RequestLog) {
 	}
 	for _, l := range batch {
 		_, err = tx.Exec(`
-			insert into request_logs (service, ip, user_id, company_id, method, endpoint, path, query,
+			insert into request_logs (service, session_id, ip, user_id, company_id, method, endpoint, path, query,
 				request_body, status, duration_ms, response_size, error_body, user_agent, referer,
 				created_at, updated_at)
-			values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)`,
+			values ($1,$17,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)`,
 			l.Service, l.IP, l.UserID, l.CompanyID, l.Method, l.Endpoint, l.Path, l.Query,
 			l.RequestBody, l.Status, l.DurationMs, l.ResponseSize, l.ErrorBody, l.UserAgent, l.Referer,
-			l.CreatedAt)
+			l.CreatedAt, l.SessionID)
 		if err != nil {
 			tx.Rollback()
 			log.Println("[request-log] insert:", err)

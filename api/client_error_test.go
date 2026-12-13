@@ -7,7 +7,19 @@ import (
 
 	"bw-erp/api/handlers"
 	"bw-erp/config"
+	"bw-erp/models"
+	"bw-erp/pkg/utils"
 )
+
+// Haqiqiy foydalanuvchi tokeni (user id 7).
+func clientToken(t *testing.T) string {
+	t.Setenv("API_SECRET", "test-secret")
+	access, _, err := utils.GenerateToken("7", "998901234567")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return access
+}
 
 func clientErrorRouter(sent *[]string) *handlers.Handler {
 	h := handlers.Handler{}
@@ -24,6 +36,7 @@ func TestReportClientErrorSendsToTelegram(t *testing.T) {
 	req := httptest.NewRequest("POST", "/api/v1/client-errors", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "cleanify-app")
+	req.Header.Set("Authorization", "Bearer "+clientToken(t))
 	r.ServeHTTP(w, req)
 	if w.Code != 200 {
 		t.Fatalf("200 kutildi, %d %s", w.Code, w.Body.String())
@@ -50,6 +63,7 @@ func TestReportClientErrorRejectsBadBody(t *testing.T) {
 		w := httptest.NewRecorder()
 		req := httptest.NewRequest("POST", "/api/v1/client-errors", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+clientToken(t))
 		r.ServeHTTP(w, req)
 		if w.Code != 400 {
 			t.Fatalf("%s: 400 kutildi, %d", name, w.Code)
@@ -59,5 +73,48 @@ func TestReportClientErrorRejectsBadBody(t *testing.T) {
 				t.Fatalf("%s: front xabari yuborilmasligi kerak", name)
 			}
 		}
+	}
+}
+
+func TestClientReportsRequireToken(t *testing.T) {
+	t.Setenv("API_SECRET", "test-secret")
+	var sent []string
+	h := clientErrorRouter(&sent)
+	var events int
+	h.ClientEventsAdd = func(b []models.ClientEvent) { events += len(b) }
+	r := SetUpRouter(*h, config.Config{})
+	for path, body := range map[string]string{
+		"/api/v1/client-errors": `{"type":"error","message":"x"}`,
+		"/api/v1/client-events": `{"session_id":"s","events":[{"type":"click"}]}`,
+	} {
+		for name, auth := range map[string]string{"tokensiz": "", "noto'g'ri token": "Bearer abc"} {
+			w := httptest.NewRecorder()
+			req := httptest.NewRequest("POST", path, strings.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			if auth != "" {
+				req.Header.Set("Authorization", auth)
+			}
+			r.ServeHTTP(w, req)
+			if w.Code != 403 {
+				t.Fatalf("%s %s: 403 kutildi, %d", path, name, w.Code)
+			}
+		}
+	}
+	if len(sent) != 0 || events != 0 {
+		t.Fatalf("tokensiz so'rov hech narsa yozmasligi kerak: errors=%d events=%d", len(sent), events)
+	}
+}
+
+func TestClientEventsUserFromToken(t *testing.T) {
+	var got []models.ClientEvent
+	h := &handlers.Handler{ClientEventsAdd: func(b []models.ClientEvent) { got = b }}
+	r := SetUpRouter(*h, config.Config{})
+	w := httptest.NewRecorder()
+	req := httptest.NewRequest("POST", "/api/v1/client-events", strings.NewReader(`{"session_id":"s","user_id":999,"events":[{"type":"click"}]}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+clientToken(t))
+	r.ServeHTTP(w, req)
+	if w.Code != 200 || len(got) != 1 || got[0].UserID == nil || *got[0].UserID != 7 {
+		t.Fatalf("user_id tokendan (7) olinishi kerak, bodydagi 999 emas: %d %+v", w.Code, got)
 	}
 }

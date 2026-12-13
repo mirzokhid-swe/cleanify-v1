@@ -60,6 +60,7 @@ func RequestLog(service string, add func(models.RequestLog)) gin.HandlerFunc {
 
 		l := models.RequestLog{
 			Service:      service,
+			SessionID:    c.GetHeader("X-Session-Id"),
 			IP:           c.ClientIP(),
 			CompanyID:    c.Query("company_id"),
 			Method:       c.Request.Method,

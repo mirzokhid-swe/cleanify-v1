@@ -16,7 +16,8 @@ type Handler struct {
 	// Front xatoliklari shu funksiya bilan yuboriladi (SetUpRouter Telegram sender qo'yadi).
 	ClientErrorSend func(string)
 	// Har so'rov logi shu funksiya bilan yoziladi (main.go qo'yadi; nil bo'lsa log yozilmaydi).
-	RequestLogAdd func(models.RequestLog)
+	RequestLogAdd   func(models.RequestLog)
+	ClientEventsAdd func([]models.ClientEvent)
 }
 
 func NewHandler(stg storage.StorageI, cfg config.Config) Handler {

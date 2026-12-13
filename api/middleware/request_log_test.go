@@ -104,3 +104,16 @@ func TestRequestLogMultipartBodyNotStored(t *testing.T) {
 		t.Fatalf("body: %q", got[0].RequestBody)
 	}
 }
+
+func TestRequestLogSessionID(t *testing.T) {
+	var got models.RequestLog
+	r := gin.New()
+	r.Use(RequestLog("go", func(l models.RequestLog) { got = l }))
+	r.GET("/x", func(c *gin.Context) { c.String(200, "ok") })
+	req := httptest.NewRequest("GET", "/x", nil)
+	req.Header.Set("X-Session-Id", "sess-1")
+	r.ServeHTTP(httptest.NewRecorder(), req)
+	if got.SessionID != "sess-1" {
+		t.Fatalf("session_id: %q", got.SessionID)
+	}
+}

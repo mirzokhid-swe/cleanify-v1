@@ -5,6 +5,7 @@ import "time"
 // Har HTTP so'rovning izi: muammoni keyin aniqlash uchun request_logs jadvaliga yoziladi.
 type RequestLog struct {
 	Service      string // "go" yoki "laravel"
+	SessionID    string // front X-Session-Id headeri; client_events bilan bog'laydi
 	IP           string
 	UserID       *int64
 	CompanyID    string

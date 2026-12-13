@@ -41,8 +41,10 @@ func SetUpRouter(h handlers.Handler, cfg config.Config) (r *gin.Engine) {
 
 	baseRouter := r.Group("/api/v1")
 	{
-		// Front o'zidagi xatolikni yuboradi; token talab qilinmaydi.
-		baseRouter.POST("/client-errors", h.ReportClientError)
+		// Front o'zidagi xatolikni yuboradi. Token shart: tokensiz spam qilib bo'lmasin.
+		baseRouter.POST("/client-errors", middleware.AuthMiddleware(), h.ReportClientError)
+		// Front foydalanuvchi harakatlarini yuboradi (client_events). Token shart.
+		baseRouter.POST("/client-events", middleware.AuthMiddleware(), h.ReportClientEvents)
 
 		{
 			authRouter := baseRouter.Group("/auth")
@@ -163,9 +165,9 @@ func customCORSMiddleware() gin.HandlerFunc {
 
 		// Add WebSocket specific headers
 		if c.Request.Header.Get("Upgrade") == "websocket" {
-			c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With, Connection, Upgrade, Sec-WebSocket-Key, Sec-WebSocket-Version, Sec-WebSocket-Extensions")
+			c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With, Connection, Upgrade, Sec-WebSocket-Key, Sec-WebSocket-Version, Sec-WebSocket-Extensions, X-Session-Id")
 		} else {
-			c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With")
+			c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, Accept, Origin, Cache-Control, X-Requested-With, X-Session-Id")
 		}
 
 		if c.Request.Method == "OPTIONS" {
