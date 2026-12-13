@@ -1,0 +1,31 @@
+# Go backend.
+# Baza hozircha hostda: konteyner unga host.docker.internal orqali ulanadi.
+# Laravel bilan umumiy "cleanify" tarmog'i serverda bir marta qo'lda yaratiladi:
+#   docker network create cleanify
+services:
+  go:
+    build: .
+    restart: unless-stopped
+    # Serverdagi cleanify_prod foydalanuvchisining uid:gid i (id cleanify_prod)
+    user: "1000:1000"
+    # Sozlamalar mount qilingan .env dan o'qiladi.
+    # Bu yerdagi qiymatlar .env dagidan ustun: godotenv bor o'zgaruvchini qayta yozmaydi.
+    environment:
+      PORT: "8000"
+      DB_HOST: host.docker.internal
+      WEBHOOK_URL: http://laravel:8010/api/v2/telegram-notification/send-notification
+    # Faqat 127.0.0.1 da ochiq: tashqaridan nginx orqali kiriladi
+    ports:
+      - "127.0.0.1:8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./uploads:/app/uploads
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - cleanify
+
+networks:
+  cleanify:
+    external: true

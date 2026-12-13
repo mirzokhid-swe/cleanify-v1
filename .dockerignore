@@ -1,0 +1,9 @@
+.git
+.github
+.superpowers
+.DS_Store
+.env
+uploads
+Makefile
+Dockerfile
+docker-compose.yml
