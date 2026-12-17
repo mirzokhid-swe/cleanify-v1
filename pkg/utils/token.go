@@ -14,7 +14,7 @@ import (
 )
 
 func GenerateToken(user_id string, phone string) (string, string, error) {
-	accessToken, err := createToken(user_id, phone, 6) // 1 hour lifespan for access token
+	accessToken, err := createToken(user_id, phone, 48) // 48 hours lifespan for access token
 	if err != nil {
 		return "", "", err
 	}
