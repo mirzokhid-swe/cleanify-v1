@@ -131,6 +131,7 @@ func SetUpRouter(h handlers.Handler, cfg config.Config) (r *gin.Engine) {
 		statistics.Use(middleware.AuthMiddleware(), middleware.UserActiveMiddleware(h.Stg)).GET("work-volume", h.GetWorkVolumeList) //
 		statistics.Use(middleware.AuthMiddleware(), middleware.UserActiveMiddleware(h.Stg)).GET("get-service-statistics-payment", h.GetServicePaymentStatistics)
 		statistics.GET("status-metrics", middleware.AuthMiddleware(), middleware.UserActiveMiddleware(h.Stg), middleware.RequirePermission("get_status_metrics"), h.GetStatusMetrics)
+		statistics.GET("period-report", middleware.AuthMiddleware(), middleware.UserActiveMiddleware(h.Stg), middleware.RequirePermission("get_period_report"), h.GetPeriodReport)
 	}
 	{
 		statistics := baseRouter.Group("permissions")
