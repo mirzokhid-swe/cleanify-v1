@@ -165,6 +165,13 @@ func StatusMetricsDays(settings map[string]json.RawMessage) int {
 	return days
 }
 
+// PaymentTolerance: "Ruxsat etilgan farq" (so'm). Bo'sh yoki buzuq qiymatda 0.
+func PaymentTolerance(settings map[string]json.RawMessage) int {
+	tolerance := 0
+	_ = json.Unmarshal(settings["payment_tolerance"], &tolerance)
+	return tolerance
+}
+
 type UpdateCompanySettingRequest struct {
 	Key   string          `json:"key" binding:"required"`
 	Value json.RawMessage `json:"value" binding:"required"`
